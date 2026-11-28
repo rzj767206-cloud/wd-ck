@@ -1,0 +1,489 @@
+<script setup>
+import { onMounted, ref } from 'vue'
+import SpringDrag from './SpringDrag.vue'
+
+const emit = defineEmits(['back-to-top'])
+
+const noteColors = [
+  { id: 'cream', bg: '#f8eccf', pin: '#d87a62', label: '奶油黄' },
+  { id: 'peach', bg: '#f5d8c8', pin: '#b96452', label: '暖杏粉' },
+  { id: 'sage', bg: '#d7e5dc', pin: '#5d8476', label: '雾霾绿' },
+  { id: 'sky', bg: '#d4e4ee', pin: '#567c96', label: '晴空蓝' },
+]
+
+const defaultNotes = [
+  {
+    id: 'seed-1',
+    name: 'RJ',
+    message: '谢谢你一路滑到这里，看完我的一天。欢迎在旁边写一张便签留在这里。',
+    color: 'cream',
+    date: '今天',
+    tilt: -2.2,
+  },
+  {
+    id: 'seed-2',
+    name: '路过的摄影师',
+    message: '很喜欢第 3 幕的黄昏街景和黑板手绘，光影氛围很温暖！',
+    color: 'sky',
+    date: '访客',
+    tilt: 1.8,
+  },
+  {
+    id: 'seed-3',
+    name: '深夜剪辑搭子',
+    message: '同款深夜戴耳机调时间线，期待看到你的完整 SHOWREEL！',
+    color: 'peach',
+    date: '访客',
+    tilt: -1.4,
+  },
+]
+
+const name = ref('')
+const message = ref('')
+const selectedColor = ref('cream')
+const notes = ref([])
+const notesListEl = ref(null)
+
+function colorInfo(id) {
+  return noteColors.find(c => c.id === id) || noteColors[0]
+}
+
+function submitNote() {
+  const text = message.value.trim()
+  if (!text) return
+  const now = new Date()
+  const dateStr = `${now.getMonth() + 1}/${now.getDate()}`
+  const tilt = Number(((Math.random() * 5) - 2.5).toFixed(1))
+  const entry = {
+    id: `note-${Date.now()}`,
+    name: name.value.trim() || '匿名访客',
+    message: text,
+    color: selectedColor.value,
+    date: dateStr,
+    tilt,
+  }
+  notes.value.unshift(entry)
+  notes.value = notes.value.slice(0, 100)
+  try {
+    localStorage.setItem('portfolio-guestbook-v2', JSON.stringify(notes.value))
+  } catch { /* storage may be disabled */ }
+  name.value = ''
+  message.value = ''
+  if (notesListEl.value) {
+    notesListEl.value.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+}
+
+onMounted(() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem('portfolio-guestbook-v2') || '[]')
+    notes.value = Array.isArray(saved) && saved.length ? saved : [...defaultNotes]
+  } catch {
+    notes.value = [...defaultNotes]
+  }
+})
+</script>
+
+<template>
+  <section id="guestbook" class="guestbook-page" aria-label="访客留言板">
+    <div class="gb-inner">
+      <header class="gb-header">
+        <span class="gb-kicker">GUESTBOOK</span>
+        <h2 class="gb-title">
+          <span>这里是便签墙，欢迎来水</span>
+          <svg class="gb-title-doodle" viewBox="0 0 46 42" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <!-- Hand-drawn playful smiley face -->
+            <g transform="translate(21 22) rotate(8)">
+              <path d="M-14 -1c0-9 6-14 14-14s15 5 14 14c0 9-6 14-14 14s-14-5-14-14Z" fill="#fae4a6" stroke="#3b2c26" stroke-width="2.6" stroke-linejoin="round" />
+              <!-- Mischievous happy squinting eyes ^ ^ -->
+              <path d="M-7.5 -2.5c1.6-3 4.2-3 5.6 0M2.5 -2.5c1.6-3 4.2-3 5.6 0" stroke="#3b2c26" stroke-width="2.3" stroke-linecap="round" />
+              <!-- Rosy blush ticks -->
+              <path d="M-10.5 2.5l2.6-1M8 2.5l2.6-1" stroke="#e48b74" stroke-width="1.8" stroke-linecap="round" />
+              <!-- Big playful grin -->
+              <path d="M-6 3.5c2.2 5.2 9.8 5.2 12 0" fill="#e68470" stroke="#3b2c26" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+            </g>
+            <!-- Cute little water-splash drops for "来水" -->
+            <path d="M39 7c1.6 2.8 2.6 4.4 2.6 5.8a2.6 2.6 0 1 1-5.2 0c0-1.4 1-3 2.6-5.8Z" fill="#8ecae6" stroke="#3b2c26" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M43 17c1 1.7 1.6 2.7 1.6 3.5a1.6 1.6 0 1 1-3.2 0c0-.8.6-1.8 1.6-3.5Z" fill="#8ecae6" stroke="#3b2c26" stroke-width="1.4" stroke-linejoin="round" />
+          </svg>
+        </h2>
+        <p>五幕旅程到这里告一段落。写下一句话贴在墙上，或者回到开头再走一遍。</p>
+      </header>
+
+      <div class="gb-grid">
+        <!-- Left: Tactile Note Composer -->
+        <form class="gb-composer" :style="{ backgroundColor: colorInfo(selectedColor).bg }" @submit.prevent="submitNote">
+          <span class="gb-pin" :style="{ backgroundColor: colorInfo(selectedColor).pin }"></span>
+          <h3>写一张新便签</h3>
+
+          <div class="gb-colors" role="radiogroup" aria-label="选择便签纸颜色">
+            <button
+              v-for="c in noteColors"
+              :key="c.id"
+              type="button"
+              class="gb-swatch"
+              :class="{ active: selectedColor === c.id }"
+              :style="{ backgroundColor: c.bg }"
+              :title="c.label"
+              :aria-label="c.label"
+              @click="selectedColor = c.id"
+            ></button>
+          </div>
+
+          <label class="gb-field">
+            <span>你的称呼</span>
+            <input v-model="name" maxlength="20" placeholder="比如：路过的朋友" />
+          </label>
+
+          <label class="gb-field">
+            <span>想说的话</span>
+            <textarea v-model="message" maxlength="140" required placeholder="写下你的感受、建议，或打个招呼…"></textarea>
+            <small class="gb-count">{{ message.length }} / 140</small>
+          </label>
+
+          <button type="submit" class="gb-submit">贴到留言墙 ↗</button>
+        </form>
+
+        <!-- Right: Corkboard Wall -->
+        <div class="gb-wall">
+          <div class="gb-wall-head">
+            <span>软木便签墙</span>
+            <small>{{ notes.length }} 张便签</small>
+          </div>
+          <div ref="notesListEl" class="gb-notes" tabindex="0" aria-label="访客便签列表，可上下滚动">
+            <SpringDrag v-for="item in notes" :key="item.id">
+              <article
+                class="gb-note"
+                :style="{
+                  backgroundColor: colorInfo(item.color).bg,
+                  transform: `rotate(${item.tilt}deg)`,
+                }"
+              >
+                <span class="gb-pin small" :style="{ backgroundColor: colorInfo(item.color).pin }"></span>
+                <p class="gb-note-text">{{ item.message }}</p>
+                <footer class="gb-note-meta">
+                  <strong>— {{ item.name }}</strong>
+                  <span>{{ item.date }}</span>
+                </footer>
+              </article>
+            </SpringDrag>
+          </div>
+        </div>
+      </div>
+
+      <footer class="gb-footer">
+        <span class="gb-sign">RJ. · 创作者的一天</span>
+        <button type="button" class="gb-top-btn" @click="emit('back-to-top')">回到故事开头 ↑</button>
+      </footer>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.guestbook-page {
+  position: relative;
+  z-index: 12;
+  min-height: 100svh;
+  background: linear-gradient(180deg, #151b24 0%, #1a212c 22%, #1f242c 100%);
+  color: #f6ecd6;
+  padding: clamp(56px, 9vh, 96px) clamp(20px, 5vw, 64px) 48px;
+  display: flex;
+  align-items: center;
+}
+
+.gb-inner {
+  width: min(100%, 1200px);
+  margin: 0 auto;
+}
+
+.gb-header {
+  margin-bottom: clamp(28px, 4.5vh, 44px);
+}
+.gb-kicker {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .22em;
+  color: #e6c687;
+  margin-bottom: 10px;
+}
+.gb-header h2 {
+  margin: 0 0 10px;
+  font-size: clamp(26px, 3.4vw, 40px);
+  font-weight: 800;
+  letter-spacing: -.02em;
+  color: #faf0da;
+}
+.gb-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.gb-title-doodle {
+  width: 1.18em;
+  height: 1.08em;
+  flex-shrink: 0;
+  vertical-align: middle;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .28));
+}
+.gb-header p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: rgba(246, 236, 214, .74);
+  max-width: 560px;
+}
+
+.gb-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(20px, 3vw, 36px);
+  align-items: start;
+}
+
+/* Composer Sticky Note (4 cols on desktop) */
+.gb-composer {
+  grid-column: span 4;
+  position: relative;
+  padding: 28px 24px 24px;
+  border-radius: 8px;
+  color: #3d312b;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, .38);
+  transition: background-color .22s ease;
+}
+.gb-composer h3 {
+  margin: 0 0 14px;
+  font-size: 19px;
+  font-weight: 800;
+}
+.gb-pin {
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  border: 2.5px solid #2b221e;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, .3);
+}
+.gb-pin.small {
+  top: -7px;
+  width: 13px;
+  height: 13px;
+  border-width: 2px;
+}
+
+.gb-colors {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.gb-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid rgba(59, 44, 38, .35);
+  padding: 0;
+  cursor: pointer;
+  transition: transform .16s ease, border-color .16s ease;
+}
+.gb-swatch.active {
+  border-color: #2b221e;
+  transform: scale(1.18);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .7);
+}
+
+.gb-field {
+  display: block;
+  margin-bottom: 14px;
+}
+.gb-field span {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  opacity: .82;
+}
+.gb-field input,
+.gb-field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid rgba(61, 49, 43, .22);
+  border-radius: 6px;
+  background: rgba(255, 252, 245, .72);
+  color: #2f2622;
+  font: inherit;
+  font-size: 14px;
+}
+.gb-field input:focus,
+.gb-field textarea:focus {
+  outline: none;
+  border-color: #4e655d;
+  background: #fffdf8;
+}
+.gb-field textarea {
+  min-height: 108px;
+  resize: vertical;
+  line-height: 1.55;
+}
+.gb-count {
+  display: block;
+  text-align: right;
+  font-size: 11px;
+  opacity: .6;
+  margin-top: 4px;
+}
+
+.gb-submit {
+  width: 100%;
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 6px;
+  background: #3d4f49;
+  color: #faf2df;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .18s ease, transform .18s ease;
+}
+.gb-submit:hover {
+  background: #2f3f3a;
+  transform: translateY(-1px);
+}
+
+/* Corkboard Wall (8 cols on desktop) */
+.gb-wall {
+  grid-column: span 8;
+  padding: 24px;
+  border-radius: 12px;
+  background: #6d5344;
+  border: 10px solid #8f6e59;
+  box-shadow: inset 0 4px 18px rgba(0, 0, 0, .25), 0 22px 48px rgba(0, 0, 0, .42);
+}
+.gb-wall-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 18px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed rgba(248, 236, 207, .3);
+  color: #f8eccf;
+}
+.gb-wall-head span {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: .06em;
+}
+.gb-wall-head small {
+  font-size: 12px;
+  opacity: .75;
+}
+
+.gb-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 18px;
+  max-height: clamp(340px, 52svh, 500px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 10px 14px 4px;
+  scrollbar-width: thin;
+  scrollbar-color: #c9a788 rgba(36, 24, 18, .25);
+}
+.gb-notes::-webkit-scrollbar {
+  width: 7px;
+}
+.gb-notes::-webkit-scrollbar-track {
+  background: rgba(36, 24, 18, .22);
+  border-radius: 999px;
+}
+.gb-notes::-webkit-scrollbar-thumb {
+  background: #c9a788;
+  border-radius: 999px;
+}
+.gb-notes::-webkit-scrollbar-thumb:hover {
+  background: #e2c4a3;
+}
+.gb-note {
+  position: relative;
+  padding: 18px 16px 14px;
+  border-radius: 4px;
+  color: #3b302a;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, .24);
+  transition: transform .2s ease;
+}
+.gb-note:hover {
+  transform: rotate(0deg) translateY(-3px) !important;
+  z-index: 2;
+}
+.gb-note-text {
+  margin: 0 0 14px;
+  font-family: "ZCOOL KuaiLe", "Caveat", "Segoe Print", "KaiTi", cursive;
+  font-size: 15.5px;
+  line-height: 1.65;
+  letter-spacing: .03em;
+  overflow-wrap: anywhere;
+}
+.gb-note-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  opacity: .72;
+}
+.gb-note-meta strong { font-weight: 700; }
+
+/* Footer */
+.gb-footer {
+  margin-top: clamp(32px, 5vh, 52px);
+  padding-top: 20px;
+  border-top: 1px solid rgba(246, 236, 214, .14);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.gb-sign {
+  font-size: 13px;
+  letter-spacing: .08em;
+  opacity: .68;
+}
+.gb-top-btn {
+  border: 1px solid rgba(246, 236, 214, .35);
+  border-radius: 999px;
+  background: transparent;
+  color: #f6ecd6;
+  padding: 8px 18px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease;
+}
+.gb-top-btn:hover {
+  background: #f6ecd6;
+  color: #151b24;
+}
+
+@media (max-width: 960px) {
+  .gb-grid {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .gb-composer,
+  .gb-wall {
+    grid-column: 1 / -1;
+  }
+  .gb-wall {
+    padding: 18px;
+    border-width: 7px;
+  }
+}
+@media (max-width: 600px) {
+  .gb-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .gb-notes {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

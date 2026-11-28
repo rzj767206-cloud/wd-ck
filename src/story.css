@@ -1,0 +1,577 @@
+:root {
+  font-family: Inter, "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  color: #27302f;
+  background: #d5a397;
+  /* Unified adaptive scale unit --u: responds to BOTH viewport width AND height simultaneously! */
+  --u: min(1vw, 1.62svh, 14.8px);
+  --grid-margin: clamp(14px, calc(4 * var(--u)), 60px);
+  --grid-max: 1480px;
+  --floor-h: clamp(64px, calc(8.6 * var(--u)), 124px);
+  --bed-w: calc(28.5 * var(--u));
+  --hero-size: calc(21.5 * var(--u));
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; overflow-x: hidden; }
+button { font: inherit; }
+
+.story-track {
+  height: 800svh;
+  min-height: 4000px;
+  position: relative;
+}
+
+.world {
+  height: 100svh;
+  min-height: 360px;
+  width: 100%;
+  position: sticky;
+  top: 0;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* Seamless Vertical Solid-Color Wipe Bands (zero dissolve) */
+.backdrop-band {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  will-change: transform;
+  pointer-events: none;
+}
+
+/* Full-bleed crisp floor / road strip anchored to --floor-h */
+.world-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--floor-h);
+  z-index: 4;
+  border-top: 4px solid rgba(36, 28, 24, .32);
+  will-change: transform;
+  pointer-events: none;
+}
+.road-dashes {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 48%;
+  height: 7px;
+  background: repeating-linear-gradient(90deg, #f9f0d8 0 68px, transparent 68px 168px);
+}
+
+/* Act 1 Sky Band */
+.sky-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 22%;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+  border-bottom: 4px solid rgba(59, 44, 38, .2);
+  will-change: transform;
+}
+.sky-moon {
+  position: absolute;
+  right: 16%;
+  top: 22%;
+  width: calc(3.4 * var(--u));
+  height: calc(3.4 * var(--u));
+  border-radius: 50%;
+  box-shadow: inset calc(1.0 * var(--u)) calc(-0.5 * var(--u)) 0 0 #f7edb5;
+}
+.sky-sun {
+  position: absolute;
+  right: 16%;
+  bottom: 10%;
+  width: calc(4.4 * var(--u));
+  height: calc(4.4 * var(--u));
+  border-radius: 50%;
+  background: #f7d994;
+}
+.sky-star {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #fff4cc;
+}
+.sky-star.s1 { left: 26%; top: 34%; }
+.sky-star.s2 { left: 68%; top: 26%; }
+.sky-star.s3 { right: 9%; top: 56%; }
+
+/* Minimal Brand Header */
+.brand-mark {
+  position: absolute;
+  top: clamp(10px, 2.2vh, 24px);
+  left: var(--grid-margin);
+  z-index: 45;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.brand-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font-size: clamp(17px, 2vw, 22px);
+  font-weight: 850;
+  letter-spacing: -.06em;
+  cursor: pointer;
+}
+.brand-sub {
+  font-size: 12px;
+  letter-spacing: .12em;
+  opacity: .78;
+}
+
+/* Responsive Safe-Area Stage Container */
+.stage-canvas {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: min(100vw, var(--grid-max));
+  height: 100svh;
+  z-index: 8;
+  pointer-events: none;
+}
+
+.prop {
+  position: absolute;
+  z-index: 10;
+  will-change: transform;
+  pointer-events: none;
+}
+.prop svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.prop:has(.is-elevated),
+.one-hero:has(.is-elevated) {
+  z-index: 60 !important;
+}
+.prop-btn-full {
+  display: block;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: inherit;
+}
+
+/* ===================================================================
+   ACT 1: BEDROOM (all sizes scale proportionally via --u; zero crowding!)
+   =================================================================== */
+.prop-bed-poster { left: var(--grid-margin); top: 24%; width: calc(18 * var(--u)); z-index: 12; }
+.prop-bed-desk { left: var(--grid-margin); bottom: var(--floor-h); width: calc(20 * var(--u)); }
+.prop-bed-nightstand { right: var(--grid-margin); bottom: var(--floor-h); width: calc(15 * var(--u)); }
+.prop-bed-back { left: 50%; bottom: calc(var(--floor-h) + var(--bed-w) * 0.19); width: var(--bed-w); z-index: 14; }
+.prop-bed-front { left: 50%; bottom: var(--floor-h); width: var(--bed-w); z-index: 24; }
+
+/* ===================================================================
+   ACT 2: PHOTO STUDIO
+   =================================================================== */
+.prop-studio-light-l { left: 14%; top: 0; width: calc(8 * var(--u)); }
+.prop-studio-light-r { right: 14%; top: 0; width: calc(8 * var(--u)); }
+.studio-photo { z-index: 12; }
+.studio-photo.photo-1 { left: 26%; top: 23%; width: calc(9.8 * var(--u)); rotate: -6deg; }
+.studio-photo.photo-2 { left: 45%; top: 12%; width: calc(10.6 * var(--u)); rotate: 4deg; }
+.studio-photo.photo-3 { left: 62%; top: 28%; width: calc(9.2 * var(--u)); rotate: -5deg; }
+.studio-photo:hover svg, .studio-photo:focus-visible svg {
+  transform: scale(1.08);
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .24));
+}
+.prop-studio-softbox { left: var(--grid-margin); bottom: var(--floor-h); width: calc(14 * var(--u)); }
+.prop-studio-chair { right: var(--grid-margin); bottom: var(--floor-h); width: calc(18 * var(--u)); }
+
+/* ===================================================================
+   ACT 3: STREET FILM
+   =================================================================== */
+.prop-street-sun {
+  left: 26%;
+  top: 17%;
+  width: calc(8.5 * var(--u));
+  aspect-ratio: 1;
+  z-index: 6;
+}
+.street-sun-orb {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #fae2a5;
+  box-shadow: 0 0 0 calc(1.1 * var(--u)) rgba(250, 226, 165, .18);
+}
+.prop-street-cafe { left: var(--grid-margin); bottom: var(--floor-h); width: calc(23 * var(--u)); z-index: 11; }
+.prop-street-billboard { right: var(--grid-margin); bottom: var(--floor-h); width: calc(24.5 * var(--u)); z-index: 12; }
+.billboard-play-btn {
+  position: absolute;
+  left: 66.2%;
+  top: 42.8%;
+  width: 26.5%;
+  transform: translate(-50%, -50%) rotate(-1.2deg);
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform .18s ease, filter .18s ease;
+}
+.billboard-play-btn svg { display: block; width: 100%; height: auto; }
+.billboard-play-btn:hover, .billboard-play-btn:focus-visible {
+  transform: translate(-50%, -50%) rotate(-1.2deg) scale(1.12);
+  filter: drop-shadow(0 0 8px rgba(243, 239, 228, .45));
+}
+.billboard-play-btn:active {
+  transform: translate(-50%, -50%) rotate(-1.2deg) scale(0.96);
+}
+
+/* ===================================================================
+   ACT 4: EDITING ROOM
+   =================================================================== */
+.prop-edit-window { left: var(--grid-margin); bottom: var(--floor-h); width: calc(20 * var(--u)); z-index: 11; }
+.prop-edit-wall {
+  left: 50%;
+  top: 12%;
+  width: calc(26 * var(--u));
+  margin-left: calc(-13 * var(--u));
+  z-index: 10;
+}
+.prop-edit-shelf { right: var(--grid-margin); bottom: var(--floor-h); width: calc(15.5 * var(--u)); z-index: 11; }
+.prop-edit-rear-desk {
+  left: 50%;
+  bottom: var(--floor-h);
+  width: calc(30.5 * var(--u));
+  margin-left: calc(-15.25 * var(--u));
+  z-index: 23;
+}
+.edit-timeline {
+  position: absolute;
+  left: 9%;
+  top: 34%;
+  width: 82%;
+  height: 52%;
+}
+.edit-timeline i { position: absolute; left: 4%; height: 16%; border-radius: 3px; }
+.edit-timeline i:nth-child(1) { top: 12%; width: 66%; background: #d88475; }
+.edit-timeline i:nth-child(2) { top: 43%; width: 48%; background: #e9c778; }
+.edit-timeline i:nth-child(3) { top: 74%; width: 78%; background: #80b6b5; }
+.edit-timeline b { position: absolute; top: 4%; width: 2.5px; height: 92%; background: #faf6e8; border-radius: 2px; }
+
+/* ===================================================================
+   ACT 5: BALCONY NIGHT
+   =================================================================== */
+.prop-balcony-city { left: 0; bottom: var(--floor-h); width: 100%; z-index: 5; }
+.prop-balcony-lights { left: 6%; top: 0; width: 88%; z-index: 9; }
+.prop-balcony-moon {
+  right: 12%;
+  top: 12%;
+  width: calc(3.4 * var(--u));
+  height: calc(3.4 * var(--u));
+  z-index: 8;
+}
+.balcony-moon-orb {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  box-shadow: inset calc(1.0 * var(--u)) calc(-0.5 * var(--u)) 0 0 #f7ebb4;
+}
+.prop-balcony-lantern { left: var(--grid-margin); bottom: var(--floor-h); width: calc(9.2 * var(--u)); z-index: 12; }
+.prop-balcony-table { right: var(--grid-margin); bottom: var(--floor-h); width: calc(19 * var(--u)); z-index: 12; }
+.balcony-screen-link {
+  position: absolute;
+  left: 23.1%;
+  top: 20%;
+  width: 40%;
+  height: 32.4%;
+  border-radius: 5px;
+  cursor: pointer;
+  pointer-events: auto;
+  text-decoration: none;
+  transition: box-shadow .2s ease, background-color .2s ease, transform .2s ease;
+}
+.balcony-screen-link:hover, .balcony-screen-link:focus-visible {
+  background-color: rgba(255, 255, 255, .1);
+  box-shadow: 0 0 0 2.5px #fe2c55, 0 0 18px rgba(254, 44, 85, .45);
+  transform: scale(1.03);
+}
+.screen-link-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%) translateY(4px);
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(22, 24, 35, .92);
+  border: 1px solid rgba(254, 44, 85, .7);
+  color: #f7eed6;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease, transform .18s ease;
+}
+.balcony-screen-link:hover .screen-link-tip,
+.balcony-screen-link:focus-visible .screen-link-tip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Central Protagonist (draggable wrapper around StoryCharacter) */
+.one-hero {
+  position: absolute;
+  width: var(--hero-size);
+  z-index: 20;
+  will-change: transform, left, bottom;
+}
+.hero-sprite-inner {
+  position: relative !important;
+  width: 100%;
+}
+
+/* Camera Flash */
+.camera-flash {
+  position: absolute;
+  inset: 0;
+  background: #fffefa;
+  z-index: 28;
+  pointer-events: none;
+}
+
+/* Modals */
+.guest-dialog-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(16, 25, 35, .74);
+  pointer-events: auto;
+}
+.photo-dialog {
+  position: relative;
+  width: min(92vw, 460px);
+  padding: 26px;
+  border-radius: 8px;
+  background: #f7e9cc;
+  color: #3d3834;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .42);
+}
+.showreel-dialog h2 { margin: 0 0 16px; font-size: 21px; }
+.guest-close {
+  position: absolute;
+  right: 12px;
+  top: 8px;
+  border: 0;
+  background: transparent;
+  color: #453e37;
+  font-size: 28px;
+  cursor: pointer;
+}
+.photo-dialog.photo-lightbox {
+  width: fit-content;
+  max-width: min(92vw, 880px);
+  padding: 18px 18px 14px;
+}
+.photo-dialog-art {
+  width: 100%;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #1b2226;
+  display: grid;
+  place-items: center;
+}
+.photo-dialog-art img {
+  display: block;
+  max-width: min(86vw, 820px);
+  max-height: 76svh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+.photo-dialog p { margin: 12px 0 0; font-size: 14px; font-weight: 600; text-align: center; }
+.showreel-frame {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 20px;
+  border-radius: 6px;
+  background: #2c2422;
+  color: #f7e9cc;
+  text-align: center;
+}
+.showreel-frame span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  border: 2px solid #f7e9cc;
+  border-radius: 50%;
+  font-size: 20px;
+}
+.showreel-frame p { margin: 0; font-size: 13px; line-height: 1.6; opacity: .9; }
+
+/* Navigation & Controls */
+.story-nav {
+  position: absolute;
+  z-index: 50;
+  right: clamp(10px, 1.8vw, 28px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.story-nav button {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid #fff;
+  background: rgba(38, 51, 57, .45);
+  padding: 0;
+  cursor: pointer;
+  transition: transform .2s ease, background .2s ease;
+}
+.story-nav button.nav-guestbook-dot {
+  border-style: dashed;
+  background: rgba(247, 228, 170, .25);
+}
+.story-nav button::before {
+  content: attr(data-label);
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%) translateX(4px);
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgba(28, 36, 43, .88);
+  color: #f7eed6;
+  font-size: 11px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease, transform .18s ease;
+}
+.story-nav button:hover::before, .story-nav button:focus-visible::before {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+.story-nav button.selected {
+  background: #fff1b9;
+  transform: scale(1.45);
+}
+
+.step-controls {
+  position: absolute;
+  right: var(--grid-margin);
+  bottom: clamp(12px, 2.2vh, 24px);
+  z-index: 50;
+  display: flex;
+  gap: 8px;
+}
+.step-controls button {
+  border: 1px solid rgba(255, 255, 255, .45);
+  border-radius: 999px;
+  background: rgba(24, 28, 34, .68);
+  color: #f7eed6;
+  padding: 5px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+.step-controls button:hover:not(:disabled) { background: rgba(24, 28, 34, .9); }
+.step-controls button:disabled { opacity: .35; cursor: default; }
+
+.scroll-mark {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(12px, 2.4vh, 26px);
+  transform: translateX(-50%);
+  z-index: 45;
+  color: #f7f2dc;
+  font-size: 12px;
+  letter-spacing: .16em;
+  white-space: nowrap;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+}
+.scroll-mark span {
+  display: inline-block;
+  padding-left: 6px;
+  font-size: 16px;
+  animation: scroll-bounce 1.6s ease-in-out infinite;
+}
+@keyframes scroll-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(4px); }
+}
+
+.story-progress {
+  position: absolute;
+  z-index: 50;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: #f7e4aa;
+  transform-origin: left;
+}
+
+/* ===================================================================
+   PORTRAIT PHONE ONLY (tall & narrow: max-width 600px AND portrait)
+   Never triggers on short landscape / split-screen desktop windows!
+   =================================================================== */
+@media (max-width: 600px) and (orientation: portrait) {
+  :root {
+    --grid-margin: 12px;
+    --floor-h: 92px;
+    --bed-w: 44vw;
+    --hero-size: 36vw;
+  }
+  .brand-sub { display: none; }
+  .step-controls { left: 50%; right: auto; transform: translateX(-50%); bottom: 14px; }
+  .scroll-mark { bottom: 52px; }
+
+  /* Act 1 portrait: poster centered cleanly in upper open wall, desk/bed/nightstand strictly < 84vw total */
+  .prop-bed-poster { left: 50%; top: 24%; width: 54vw; margin-left: -27vw; }
+  .prop-bed-desk { left: 8px; width: 22vw; }
+  .prop-bed-nightstand { right: 8px; width: 18vw; }
+
+  /* Act 2 portrait */
+  .studio-photo.photo-1 { left: 8%; top: 24%; width: 24vw; }
+  .studio-photo.photo-2 { left: 38%; top: 14%; width: 25vw; }
+  .studio-photo.photo-3 { left: 68%; top: 27%; width: 23vw; }
+  .prop-studio-softbox { left: 6px; width: 22vw; }
+  .prop-studio-chair { right: 6px; width: 26vw; }
+
+  /* Act 3 portrait */
+  .prop-street-cafe { left: 6px; width: 32vw; }
+  .prop-street-billboard { right: 6px; width: 36vw; }
+
+  /* Act 4 portrait */
+  .prop-edit-window { left: 6px; width: 25vw; }
+  .prop-edit-wall { top: 16%; width: 58vw; margin-left: -29vw; }
+  .prop-edit-shelf { right: 6px; width: 21vw; }
+  .prop-edit-rear-desk { width: 54vw; margin-left: -27vw; }
+
+  /* Act 5 portrait */
+  .prop-balcony-lantern { left: 10px; width: 16vw; }
+  .prop-balcony-table { right: 8px; width: 28vw; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .scroll-mark span { animation: none; }
+}

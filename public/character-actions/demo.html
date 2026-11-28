@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>主角动作卡 · 滚动逐帧预览</title>
+  <style>
+    * { box-sizing: border-box; }
+    html { scroll-behavior: auto; }
+    body { margin: 0; color: #20242b; font: 16px system-ui, sans-serif; }
+    .stage { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 2; }
+    .character { width: min(48vh, 300px); aspect-ratio: 1; background-repeat: no-repeat; background-size: 400% 200%; }
+    .scene { height: 170svh; padding: 34px max(28px, 7vw); position: relative; }
+    .scene:nth-of-type(1) { background: #d9a79c; }
+    .scene:nth-of-type(2) { background: #c3d0c6; }
+    .scene:nth-of-type(3) { background: #da8d68; }
+    .scene:nth-of-type(4) { background: #1a283c; color: white; }
+    .scene:nth-of-type(5) { background: #141a23; color: white; }
+    .scene h1 { font-size: clamp(30px, 4vw, 56px); margin: 10px 0; }
+    .scene p { max-width: 420px; line-height: 1.6; }
+    .note { position: fixed; right: 20px; bottom: 20px; z-index: 3; padding: 10px 14px; border-radius: 12px; background: #111c; color: white; font-size: 13px; }
+    .rail { position: fixed; left: 0; top: 0; bottom: 0; width: 8px; background: #1c2430; z-index: 3; }
+    .rail > i { display: block; width: 8px; height: 0; background: #efaa69; }
+  </style>
+</head>
+<body>
+  <div class="rail"><i id="railFill"></i></div>
+  <div class="stage"><div class="character" id="character" role="img" aria-label="主角动作逐帧预览"></div></div>
+  <section class="scene" data-sheet="act-1-prepare.png"><small>ACT 01 / 8 FRAMES</small><h1>起床整装</h1><p>向下滚动：醒来、伸展，握住胸前的相机。</p></section>
+  <section class="scene" data-sheet="act-2-camera.png"><small>ACT 02 / 8 FRAMES</small><h1>举机拍摄</h1><p>完整举机、对焦、按快门、放下；向上滚动可倒放。</p></section>
+  <section class="scene" data-sheet="act-3-walk.png"><small>ACT 03 / 8 FRAMES</small><h1>街拍行走</h1><p>行走循环可配合街景反向位移。</p></section>
+  <section class="scene" data-sheet="act-4-headphones.png"><small>ACT 04 / 8 FRAMES</small><h1>戴耳机剪辑</h1><p>从颈部取起耳机，戴上后伸手操作。</p></section>
+  <section class="scene" data-sheet="act-5-wave.png"><small>ACT 05 / 8 FRAMES</small><h1>挥手收尾</h1><p>抬手、挥动、放下，完成结束动作。</p></section>
+  <div class="note" id="status">滚动查看动作 · 每幕 8 帧</div>
+  <script>
+    const sections = [...document.querySelectorAll('.scene')]
+    const character = document.getElementById('character')
+    const railFill = document.getElementById('railFill')
+    const status = document.getElementById('status')
+    let queued = false
+    let previousSheet = ''
+
+    function render() {
+      queued = false
+      const probe = window.scrollY + window.innerHeight * 0.5
+      const found = sections.findIndex((section) => probe < section.offsetTop + section.offsetHeight)
+      const index = found < 0 ? sections.length - 1 : found
+      const section = sections[index] || sections[sections.length - 1]
+      const travel = Math.max(1, section.offsetHeight - window.innerHeight)
+      const progress = Math.min(1, Math.max(0, (window.scrollY - section.offsetTop) / travel))
+      const frame = Math.min(7, Math.floor(progress * 8))
+      const sheet = section.dataset.sheet
+      if (sheet !== previousSheet) {
+        character.style.backgroundImage = `url(${sheet})`
+        previousSheet = sheet
+      }
+      character.style.backgroundPosition = `${(frame % 4) * 100 / 3}% ${Math.floor(frame / 4) * 100}%`
+      status.textContent = `第 ${index + 1} 幕 · 第 ${frame + 1} / 8 帧 · 无叠化`
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight)
+      railFill.style.height = `${window.scrollY / maxScroll * 100}%`
+    }
+
+    function scheduleRender() {
+      if (queued) return
+      queued = true
+      requestAnimationFrame(render)
+    }
+    window.addEventListener('scroll', scheduleRender, { passive: true })
+    window.addEventListener('resize', scheduleRender)
+    render()
+  </script>
+</body>
+</html>

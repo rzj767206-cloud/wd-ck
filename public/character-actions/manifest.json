@@ -1,0 +1,15 @@
+{
+  "format": "transparent RGBA PNG sprite sheets",
+  "sheetSize": [1774, 887],
+  "grid": { "columns": 4, "rows": 2, "frames": 8 },
+  "readingOrder": "left-to-right, top-to-bottom",
+  "playback": "frame = min(7, floor(clamp(localScrollProgress, 0, 1) * 8)); no crossfade",
+  "display": { "cellAspectRatio": 1, "backgroundSize": "400% 200%", "anchor": "feet aligned within each cell" },
+  "actions": [
+    { "act": 1, "name": "起床整装", "file": "act-1-prepare.png", "motion": "醒来、伸展、扶住相机" },
+    { "act": 2, "name": "举机拍摄", "file": "act-2-camera.png", "motion": "举机、对焦、按快门、放下" },
+    { "act": 3, "name": "街拍行走", "file": "act-3-walk.png", "motion": "八帧原地步行循环" },
+    { "act": 4, "name": "戴耳机剪辑", "file": "act-4-headphones.png", "motion": "戴耳机、调整、操作剪辑" },
+    { "act": 5, "name": "挥手收尾", "file": "act-5-wave.png", "motion": "抬手、左右挥动、放下" }
+  ]
+}
