@@ -43,30 +43,74 @@ const message = ref('')
 const selectedColor = ref('cream')
 const notes = ref([])
 const notesListEl = ref(null)
+const submitting = ref(false)
+const statusTip = ref('')
 
 function colorInfo(id) {
   return noteColors.find(c => c.id === id) || noteColors[0]
 }
 
-function submitNote() {
-  const text = message.value.trim()
-  if (!text) return
-  const now = new Date()
-  const dateStr = `${now.getMonth() + 1}/${now.getDate()}`
-  const tilt = Number(((Math.random() * 5) - 2.5).toFixed(1))
-  const entry = {
-    id: `note-${Date.now()}`,
-    name: name.value.trim() || '匿名访客',
-    message: text,
-    color: selectedColor.value,
-    date: dateStr,
-    tilt,
-  }
-  notes.value.unshift(entry)
-  notes.value = notes.value.slice(0, 100)
+function saveLocalCache(list) {
   try {
-    localStorage.setItem('portfolio-guestbook-v2', JSON.stringify(notes.value))
+    localStorage.setItem('portfolio-guestbook-v2', JSON.stringify(list))
   } catch { /* storage may be disabled */ }
+}
+
+function loadLocalCache() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('portfolio-guestbook-v2') || '[]')
+    return Array.isArray(saved) && saved.length ? saved : [...defaultNotes]
+  } catch {
+    return [...defaultNotes]
+  }
+}
+
+async function submitNote() {
+  const text = message.value.trim()
+  if (!text || submitting.value) return
+  submitting.value = true
+  statusTip.value = ''
+
+  try {
+    const res = await fetch('/api/notes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: name.value.trim(),
+        message: text,
+        color: selectedColor.value,
+      }),
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      statusTip.value = data.error || '提交失败，请稍后重试'
+      return
+    }
+    if (data.note) {
+      notes.value.unshift(data.note)
+      notes.value = notes.value.slice(0, 100)
+      saveLocalCache(notes.value)
+    }
+  } catch {
+    // Graceful local-dev fallback if backend is not running locally
+    const now = new Date()
+    const dateStr = `${now.getMonth() + 1}/${now.getDate()}`
+    const tilt = Number(((Math.random() * 5) - 2.5).toFixed(1))
+    const entry = {
+      id: `note-${Date.now()}`,
+      name: name.value.trim() || '匿名访客',
+      message: text,
+      color: selectedColor.value,
+      date: dateStr,
+      tilt,
+    }
+    notes.value.unshift(entry)
+    notes.value = notes.value.slice(0, 100)
+    saveLocalCache(notes.value)
+  } finally {
+    submitting.value = false
+  }
+
   name.value = ''
   message.value = ''
   if (notesListEl.value) {
@@ -74,13 +118,19 @@ function submitNote() {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
   try {
-    const saved = JSON.parse(localStorage.getItem('portfolio-guestbook-v2') || '[]')
-    notes.value = Array.isArray(saved) && saved.length ? saved : [...defaultNotes]
-  } catch {
-    notes.value = [...defaultNotes]
-  }
+    const res = await fetch('/api/notes', { cache: 'no-store' })
+    if (res.ok) {
+      const data = await res.json()
+      if (Array.isArray(data.notes)) {
+        notes.value = data.notes
+        saveLocalCache(data.notes)
+        return
+      }
+    }
+  } catch { /* fallback to localStorage */ }
+  notes.value = loadLocalCache()
 })
 </script>
 
@@ -141,7 +191,10 @@ onMounted(() => {
             <small class="gb-count">{{ message.length }} / 140</small>
           </label>
 
-          <button type="submit" class="gb-submit">贴到留言墙 ↗</button>
+          <p v-if="statusTip" class="gb-status-tip" role="alert">{{ statusTip }}</p>
+          <button type="submit" class="gb-submit" :disabled="submitting">
+            {{ submitting ? '正在贴上…' : '贴到留言墙 ↗' }}
+          </button>
         </form>
 
         <!-- Right: Corkboard Wall -->
@@ -336,6 +389,16 @@ onMounted(() => {
   margin-top: 4px;
 }
 
+.gb-status-tip {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #b44332;
+}
+.gb-submit:disabled {
+  opacity: .65;
+  cursor: wait;
+}
 .gb-submit {
   width: 100%;
   padding: 11px 16px;

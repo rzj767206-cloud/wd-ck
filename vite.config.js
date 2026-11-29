@@ -6,5 +6,8 @@ export default defineConfig({
   plugins: [vue()],
   server: {
     watch: { ignored: ['**/.runtime/**'] },
+    proxy: {
+      '/api': 'http://127.0.0.1:3001',
+    },
   },
 })
