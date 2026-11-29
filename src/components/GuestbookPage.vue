@@ -45,6 +45,61 @@ const notes = ref([])
 const notesListEl = ref(null)
 const submitting = ref(false)
 const statusTip = ref('')
+const adminOpen = ref(false)
+const adminMode = ref(false)
+const adminInput = ref('')
+const adminToken = ref('')
+const adminError = ref('')
+const adminChecking = ref(false)
+
+async function verifyAdmin() {
+  const pwd = adminInput.value.trim()
+  if (!pwd || adminChecking.value) return
+  adminChecking.value = true
+  adminError.value = ''
+  try {
+    const res = await fetch('/api/admin/verify', {
+      method: 'POST',
+      headers: { 'x-admin-token': pwd },
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      adminError.value = data.error || '密码验证失败'
+      return
+    }
+    adminToken.value = pwd
+    adminMode.value = true
+    adminOpen.value = false
+    adminInput.value = ''
+  } catch {
+    adminError.value = '无法连接服务器验证'
+  } finally {
+    adminChecking.value = false
+  }
+}
+
+function exitAdmin() {
+  adminMode.value = false
+  adminToken.value = ''
+  adminOpen.value = false
+  adminError.value = ''
+}
+
+async function deleteNote(id) {
+  if (!adminMode.value || !adminToken.value) return
+  try {
+    const res = await fetch(`/api/notes/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: { 'x-admin-token': adminToken.value },
+    })
+    if (res.ok) {
+      notes.value = notes.value.filter(n => n.id !== id)
+      saveLocalCache(notes.value)
+    } else if (res.status === 403) {
+      exitAdmin()
+    }
+  } catch { /* ignore transient network failure */ }
+}
 
 function colorInfo(id) {
   return noteColors.find(c => c.id === id) || noteColors[0]
@@ -201,8 +256,35 @@ onMounted(async () => {
         <div class="gb-wall">
           <div class="gb-wall-head">
             <span>软木便签墙</span>
-            <small>{{ notes.length }} 张便签</small>
+            <div class="gb-wall-meta">
+              <small>{{ notes.length }} 张便签</small>
+              <button
+                v-if="!adminMode"
+                type="button"
+                class="gb-admin-toggle"
+                @click="adminOpen = !adminOpen; adminError = ''"
+              >管理</button>
+              <button
+                v-else
+                type="button"
+                class="gb-admin-toggle is-active"
+                @click="exitAdmin"
+              >退出管理</button>
+            </div>
           </div>
+
+          <form v-if="adminOpen && !adminMode" class="gb-admin-bar" @submit.prevent="verifyAdmin">
+            <input
+              v-model="adminInput"
+              type="password"
+              autocomplete="current-password"
+              placeholder="输入管理员密码"
+              required
+            />
+            <button type="submit" :disabled="adminChecking">{{ adminChecking ? '验证中…' : '进入' }}</button>
+            <button type="button" class="gb-admin-cancel" @click="adminOpen = false; adminError = ''">取消</button>
+            <span v-if="adminError" class="gb-admin-err">{{ adminError }}</span>
+          </form>
           <div ref="notesListEl" class="gb-notes" tabindex="0" aria-label="访客便签列表，可上下滚动">
             <SpringDrag v-for="item in notes" :key="item.id">
               <article
@@ -213,6 +295,15 @@ onMounted(async () => {
                 }"
               >
                 <span class="gb-pin small" :style="{ backgroundColor: colorInfo(item.color).pin }"></span>
+                <button
+                  v-if="adminMode"
+                  type="button"
+                  class="gb-note-del"
+                  title="删除这条便签"
+                  aria-label="删除这条便签"
+                  @pointerdown.stop
+                  @click.stop="deleteNote(item.id)"
+                >×</button>
                 <p class="gb-note-text">{{ item.message }}</p>
                 <footer class="gb-note-meta">
                   <strong>— {{ item.name }}</strong>
@@ -442,6 +533,88 @@ onMounted(async () => {
 .gb-wall-head small {
   font-size: 12px;
   opacity: .75;
+}
+.gb-wall-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.gb-admin-toggle {
+  border: 0;
+  background: transparent;
+  color: rgba(248, 236, 207, .38);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+  transition: color .18s ease, background-color .18s ease;
+}
+.gb-admin-toggle:hover,
+.gb-admin-toggle.is-active {
+  color: #f8eccf;
+  background: rgba(248, 236, 207, .14);
+}
+.gb-admin-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(36, 24, 18, .45);
+  border: 1px solid rgba(248, 236, 207, .2);
+}
+.gb-admin-bar input {
+  flex: 1 1 140px;
+  min-width: 120px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(248, 236, 207, .24);
+  background: rgba(255, 255, 255, .08);
+  color: #faf0da;
+  font-size: 13px;
+}
+.gb-admin-bar button {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 0;
+  background: #d87a62;
+  color: #fff8ea;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gb-admin-bar .gb-admin-cancel {
+  background: rgba(255, 255, 255, .12);
+  color: rgba(248, 236, 207, .85);
+}
+.gb-admin-err {
+  width: 100%;
+  font-size: 12px;
+  color: #ffd0c4;
+}
+.gb-note-del {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(190, 62, 48, .92);
+  color: #fff8ea;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  z-index: 4;
+  transition: transform .15s ease, background-color .15s ease;
+}
+.gb-note-del:hover {
+  transform: scale(1.12);
+  background: #b92d1f;
 }
 
 .gb-notes {
