@@ -188,6 +188,16 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 201, { note: entry })
   }
 
+  if (req.method === 'POST' && pathname === '/api/admin/verify') {
+    if (!ADMIN_TOKEN) {
+      return sendJson(res, 503, { error: '服务器尚未设置管理员密码' })
+    }
+    if (req.headers['x-admin-token'] !== ADMIN_TOKEN) {
+      return sendJson(res, 403, { error: '管理密码错误' })
+    }
+    return sendJson(res, 200, { ok: true })
+  }
+
   if (req.method === 'DELETE' && pathname.startsWith('/api/notes/')) {
     if (!ADMIN_TOKEN || req.headers['x-admin-token'] !== ADMIN_TOKEN) {
       return sendJson(res, 403, { error: '无权操作' })
